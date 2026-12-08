@@ -1,7 +1,6 @@
 package me.noramibu.creepertweaks.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -10,10 +9,13 @@ import me.noramibu.creepertweaks.config.CreeperTweaksConfig;
 import me.noramibu.creepertweaks.config.CreeperType;
 import me.noramibu.creepertweaks.util.CreeperMixinExtensions;
 import me.noramibu.creepertweaks.util.CreeperUtils;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
@@ -25,16 +27,19 @@ public class CreeperTweaksCommand {
     private static final SimpleCommandExceptionType TYPE_NOT_FOUND_EXCEPTION = new SimpleCommandExceptionType(Component.literal("Creeper type not found"));
     private static final SimpleCommandExceptionType ENTITY_NOT_FOUND_EXCEPTION = new SimpleCommandExceptionType(Component.literal("Entity not found"));
     private static final SimpleCommandExceptionType NOT_A_CREEPER_EXCEPTION = new SimpleCommandExceptionType(Component.literal("Entity is not a creeper"));
+    private static final ServerOnlyCustomSuggestion CREEPER_TYPE_SUGGESTIONS =
+        (server, context, builder) -> SuggestionContext.suggest(
+            CreeperTweaksConfig.creeperTypes.stream().map(type -> type.name), builder);
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("creepertweaks")
-            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
             .then(Commands.literal("reload")
                 .executes(CreeperTweaksCommand::executeReload)
             )
             .then(Commands.literal("spawn")
-                .then(Commands.argument("type", StringArgumentType.string())
-                    .suggests((context, builder) -> SharedSuggestionProvider.suggest(CreeperTweaksConfig.creeperTypes.stream().map(type -> type.name), builder))
+                .then(Commands.argument("type", StringArgument.string())
+                    .suggests(CREEPER_TYPE_SUGGESTIONS.toBrigadier())
                     .executes(CreeperTweaksCommand::executeSpawn)
                 )
             )
@@ -53,7 +58,7 @@ public class CreeperTweaksCommand {
     }
 
     private static int executeSpawn(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String typeName = StringArgumentType.getString(context, "type");
+        String typeName = StringArgument.getString(context, "type");
         CreeperType type = CreeperTweaksConfig.creeperTypes.stream()
                 .filter(t -> t.name.equals(typeName))
                 .findFirst()

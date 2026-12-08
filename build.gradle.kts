@@ -1,5 +1,5 @@
 plugins {
-    id("net.fabricmc.fabric-loom") version "1.18.1"
+    id("net.fabricmc.fabric-loom") version "1.19.7"
 }
 
 group = property("mod.group") as String
@@ -34,7 +34,7 @@ dependencies {
 
     implementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
 
-    fapi("fabric-lifecycle-events-v1", "fabric-resource-loader-v0", "fabric-content-registries-v0", "fabric-command-api-v2")
+    fapi("fabric-lifecycle-events-v1", "fabric-resource-loader-v1", "fabric-content-registries-v0", "fabric-command-api-v2")
     
     // Config
     implementation("com.electronwill.night-config:toml:3.6.6")
